@@ -1152,7 +1152,7 @@ function renderHome(){
   const m=curPer(),list=monthTx(m),t=totals(list),b=+S.settings.budget||0;
   const left=b-t.e,sv=savedIn(list);
   let h=`<div class="hero ${b&&left<0?"over":""}"><div class="lbl">${cyc()?`本期剩餘 · 距離發薪日 ${toPayday()} 天`:"本月剩餘"}</div><div class="big tn">${money(t.n-sv)}</div>`;if(sv)h+=`<div class="hsave tn">${sv>0?`已扣掉${pw()}存下的 $${fmt(sv)}`:`含從存錢帳戶領回的 $${fmt(-sv)}`}</div>`;
-  if(b)h+=`<div class="sub tn"><span>預算 $${fmt(b)}</span><span>•</span><span>${left>=0?"剩餘 $"+fmt(left):"超支 $"+fmt(-left)}</span></div><div class="bar"><div style="width:${Math.min(100,t.e/b*100)}%"></div></div>`;
+  if(b)h+=`<div class="sub tn"><span>預算 $${fmt(b)}</span><span>•</span><span>${left>=0?"預算還能花 $"+fmt(left):"超支 $"+fmt(-left)}</span></div><div class="bar"><div style="width:${Math.min(100,t.e/b*100)}%"></div></div>`;
   h+=forecastHTML(b);
   h+=`</div>`;
   const alerts=budgetRows(m).filter(r=>r.limit&&r.spent/r.limit>=.9).sort((a,b)=>b.spent/b.limit-a.spent/a.limit);
@@ -1328,8 +1328,9 @@ function renderSettings0(){
   v.querySelectorAll("[data-tadd]").forEach(b=>{const k=b.dataset.tadd,inp=$("#add-"+k);const f=()=>{const val=inp.value.trim();if(!val)return;if(S.settings[k].includes(val)){toast("「"+val+"」已經有了");return}S.settings[k].push(val);if(k==="accounts"&&SAVE_RE.test(val))S.settings.saveAccts=[...new Set([...(S.settings.saveAccts||[]),val])];ensureColors();saveSettings();toast("已新增「"+val+"」")};b.onclick=f;inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();f()}}});
   $("#expCsv").onclick=()=>exportFile("csv");$("#expJson").onclick=()=>exportFile("json");$("#impFile").onchange=importFile;
 }
-const APP_VER="4.8.0";
+const APP_VER="4.8.1";
 const CHANGELOG=[
+  {v:"4.8.1",d:"2026/12/08",items:["首頁藍色卡片的小字從「剩餘」改成「預算還能花」，和上面的大數字「本月剩餘」比較好分"]},
   {v:"4.8.0",d:"2026/11/30",items:["首頁最大的剩餘金額會扣掉存進「存錢帳戶」的轉帳，下面會註明扣了多少","支援 LINE Pay 通知自動記帳（需要 iOS 27）：捷徑讀到 LINE 錢包的付款通知後送進帳本，App 會自動抓出金額和中文店名","設定 → 捷徑快速記帳 → 進階，有設定步驟和範本"]},
   {v:"4.7.0",d:"2026/11/22",items:["可以設定發薪日（預算頁）：預算、首頁剩餘、明細、統計都改成從發薪日算到下次發薪前一天","首頁顯示「距離發薪日還有幾天」，月底預估也改成發薪前預估","發薪日維持 1 號就和原本一樣照月份計算"]},
   {v:"4.6.0",d:"2026/11/17",items:["首頁新增「上週回顧」：每週一起顯示上週花了多少、比前一週多還是少、花最多的分類、最大一筆和記帳天數，看完可以關掉"]},
