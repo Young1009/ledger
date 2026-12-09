@@ -1328,8 +1328,9 @@ function renderSettings0(){
   v.querySelectorAll("[data-tadd]").forEach(b=>{const k=b.dataset.tadd,inp=$("#add-"+k);const f=()=>{const val=inp.value.trim();if(!val)return;if(S.settings[k].includes(val)){toast("「"+val+"」已經有了");return}S.settings[k].push(val);if(k==="accounts"&&SAVE_RE.test(val))S.settings.saveAccts=[...new Set([...(S.settings.saveAccts||[]),val])];ensureColors();saveSettings();toast("已新增「"+val+"」")};b.onclick=f;inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();f()}}});
   $("#expCsv").onclick=()=>exportFile("csv");$("#expJson").onclick=()=>exportFile("json");$("#impFile").onchange=importFile;
 }
-const APP_VER="4.8.1";
+const APP_VER="4.8.2";
 const CHANGELOG=[
+  {v:"4.8.2",d:"2026/12/09",items:["拿掉 LINE Pay 通知自動記帳（設定裡的步驟和範本都移除了）","以前記的 LINE Pay 帳目都還在，標籤照常顯示","如果 iPhone 捷徑裡還留著 LINE 通知的自動化，可以把它刪掉；就算沒刪，App 也不會再記進來"]},
   {v:"4.8.1",d:"2026/12/08",items:["首頁藍色卡片的小字從「剩餘」改成「預算還能花」，和上面的大數字「本月剩餘」比較好分"]},
   {v:"4.8.0",d:"2026/11/30",items:["首頁最大的剩餘金額會扣掉存進「存錢帳戶」的轉帳，下面會註明扣了多少","支援 LINE Pay 通知自動記帳（需要 iOS 27）：捷徑讀到 LINE 錢包的付款通知後送進帳本，App 會自動抓出金額和中文店名","設定 → 捷徑快速記帳 → 進階，有設定步驟和範本"]},
   {v:"4.7.0",d:"2026/11/22",items:["可以設定發薪日（預算頁）：預算、首頁剩餘、明細、統計都改成從發薪日算到下次發薪前一天","首頁顯示「距離發薪日還有幾天」，月底預估也改成發薪前預估","發薪日維持 1 號就和原本一樣照月份計算"]},
@@ -1427,21 +1428,16 @@ async function pullInbox(){const out={refs:[],added:0};const key=S.settings.scKe
   let qs;try{qs=await SYNC.db.collection("inbox").doc(key).collection("items").get()}catch(e){SYNC.scErr=e&&e.code==="permission-denied"?"rules":"net";return out}
   SYNC.scErr="";const exp=S.settings.exp||[],accts=S.settings.accounts||[];let ch=false;
   qs.forEach(doc=>{out.refs.push(doc.ref);const id="sc_"+doc.id;if(S.tx.some(t=>t.id===id)||(S.del&&S.del[id]))return;
-    const d=doc.data()||{},lp=d.src==="linepay"?parseLinePay(String(d.note||"")):null;if(d.src==="linepay"&&!lp)return;
-    const amount=lp?lp.amount:scParseAmt(d.amount);if(!(amount>0))return;
-    const src=lp?"linepay":d.src==="applepay"?"applepay":"shortcut",note=(lp?lp.store:String(d.note||"")).trim().slice(0,80),when=scParseDate(d.date);
+    const d=doc.data()||{};if(d.src==="linepay")return;/* LINE 通知記帳已移除（4.8.2）：舊捷徑送來的直接略過 */
+    const amount=scParseAmt(d.amount);if(!(amount>0))return;
+    const src=d.src==="applepay"?"applepay":"shortcut",note=String(d.note||"").trim().slice(0,80),when=scParseDate(d.date);
     let cat=String(d.cat||"").trim();if(!exp.includes(cat)){const g=note?guessByNote(note,"exp"):null;cat=g?g.cat:(exp.includes("其他")?"其他":exp[0])}
     const acct=src==="applepay"&&accts.includes("信用卡")?"信用卡":(accts[0]||"");
     S.tx.push({id,type:"exp",cat,acct,amount,date:dkey(when),note,ts:when.getTime(),src});out.added++;ch=true});
   if(ch){markChanges();lsWrite();render()}return out}
-/* LINE wallet notification, e.g. "LINE Pay 付款 NT$ 32 付款完成。 商店名稱: 統一超商－新鼎吉： 回饋…" */
-function parseLinePay(t){t=String(t||"").replace(/\s+/g," ");if(!/付款/.test(t)||/退款|取消|失敗/.test(t))return null;
-  const m=t.match(/NT\$\s*([\d,]+(?:\.\d+)?)/i)||t.match(/([\d,]+(?:\.\d+)?)\s*元/);if(!m)return null;const amount=+m[1].replace(/,/g,"");if(!(amount>0))return null;
-  const s=t.match(/商店名稱\s*[:：]\s*(.+?)\s*(?:[：:]|回饋|$)/);return{amount,store:s?s[1].trim():"LINE Pay"}}
 function scRandKey(){const b=crypto.getRandomValues(new Uint8Array(24));return btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function scURL(k){return`https://firestore.googleapis.com/v1/projects/${FB_CFG.projectId}/databases/(default)/documents/inbox/${k}/items?key=${FB_CFG.apiKey}`}
 const SC_BODY='{"fields":{"amount":{"stringValue":"金額"},"note":{"stringValue":"說明"},"date":{"stringValue":"目前日期"},"src":{"stringValue":"shortcut"}}}';
-const SC_BODY_LP='{"fields":{"amount":{"stringValue":"0"},"note":{"stringValue":"通知內文"},"date":{"stringValue":"目前日期"},"src":{"stringValue":"linepay"}}}';
 const SC_BODY_AP='{"fields":{"amount":{"stringValue":"金額"},"note":{"stringValue":"商家"},"date":{"stringValue":"目前日期"},"src":{"stringValue":"applepay"}}}';
 function scCardHTML(){if(!FB_CFG)return"";
   const head=`<div class="card" id="scCard"><div class="card-h"><h2>捷徑快速記帳</h2><span>不用打開 App</span></div>`;
@@ -1465,15 +1461,7 @@ function scCardHTML(){if(!FB_CFG)return"";
       <li>動作和上面一樣，但不用「要求輸入」：在「文字」動作貼上 Apple Pay 範本（按「複製 Apple Pay 範本」），把 <code>金額</code>、<code>商家</code> 換成捷徑提供的「捷徑輸入」的金額、商家。</li>
       <li>這類帳會標上<em class="srctag">Apple Pay</em>，帳戶自動用「信用卡」。</li></ol>
       <div class="btns" style="margin-top:10px"><button class="btn" type="button" id="scCopyAP">複製 Apple Pay 範本</button></div>
-      <p class="note" style="margin:10px 0 0">是否能用要看你的卡片和地區有沒有支援錢包自動化。</p></details>
-    <details class="howto"><summary>進階：LINE Pay 通知自動記帳（iOS 27）</summary><ol class="scsteps">
-      <li>捷徑 App → 「<b>自動化</b>」→ ＋ → 選「<b>通知</b>」，App 選 <b>LINE</b>，內文包含「<b>LINE Pay 付款</b>」，設成「<b>立即執行</b>」。</li>
-      <li>加「<b>取代文字</b>」：打開「正規表示式」，尋找 <code>[&#92;r&#92;n"&#92;&#92;]</code>，取代成一個空格，文字選「捷徑輸入」的<b>內文</b>。</li>
-      <li>加「<b>文字</b>」：貼上 LINE Pay 範本，把 <code>通知內文</code> 換成上一步的「已更新的文字」，<code>目前日期</code> 和上面一樣設成 ISO 8601（含時間）。</li>
-      <li>加「<b>取得 URL 的內容</b>」，設定和上面一樣。App 會自動從通知抓出金額和中文店名，標上<em class="srctag">LINE Pay</em>。</li>
-      <li>如果這張卡也設了 Apple Pay 自動化，兩邊會重複記帳，請只留一個。</li></ol>
-      <div class="btns" style="margin-top:10px"><button class="btn" type="button" id="scCopyLP">複製 LINE Pay 範本</button></div>
-      <p class="note" style="margin:10px 0 0">只會記「付款」的通知，退款、取消不會記。LINE 改了通知的文字格式的話，可能會抓不到金額。</p></details></div>`}
+      <p class="note" style="margin:10px 0 0">是否能用要看你的卡片和地區有沒有支援錢包自動化。</p></details></div>`}
 async function scCopy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast("無法複製，請長按文字手動複製")}}
 async function scMake(){const old=S.settings.scKey,k=scRandKey();
   try{await SYNC.db.collection("keys").doc(k).set({uid:SYNC.user.uid,at:Date.now()})}catch(e){toast(e&&e.code==="permission-denied"?"雲端權限還沒更新（請更新 Firestore 規則）":"產生失敗，請確認網路");return}
@@ -1484,8 +1472,7 @@ function bindSc(){const g=id=>$("#"+id);if(!g("scCard"))return;
   if(g("scNew"))g("scNew").onclick=()=>{if(confirm("重新產生後，舊的捷徑會無法使用，需要更新捷徑裡的網址。確定嗎？"))scMake()};
   if(g("scCopy"))g("scCopy").onclick=()=>scCopy(scURL(S.settings.scKey),"已複製網址");
   if(g("scCopyB"))g("scCopyB").onclick=()=>scCopy(SC_BODY,"已複製內容範本");
-  if(g("scCopyAP"))g("scCopyAP").onclick=()=>scCopy(SC_BODY_AP,"已複製 Apple Pay 範本");
-  if(g("scCopyLP"))g("scCopyLP").onclick=()=>scCopy(SC_BODY_LP,"已複製 LINE Pay 範本")}
+  if(g("scCopyAP"))g("scCopyAP").onclick=()=>scCopy(SC_BODY_AP,"已複製 Apple Pay 範本")}
 function syncStatus(){if(SYNC.signing)return["busy","連線中…"];if(SYNC.busy)return["busy","同步中…"];if(SYNC.err)return["err",SYNC.err];
   if(SYNC.last){const d=new Date(SYNC.last);return["ok",`已同步 · ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`]}return["",SYNC.user?"準備同步…":"尚未登入"]}
 function syncCardHTML(){if(!FB_CFG)return`<div class="card" id="syncCard"><div class="card-h"><h2>雲端同步</h2><span>尚未啟用</span></div><p class="note" style="margin:0">雲端同步還在設定中，啟用後會出現在這裡。</p></div>`;
