@@ -997,14 +997,15 @@ function ensureColors(){const c=S.settings.colors=S.settings.colors||{};
   for(const type of["exp","inc"]){S.settings[type].forEach((cat,i)=>{const k=ckey(type,cat);if(c[k]==null){const used=S.settings[type].map(x=>c[ckey(type,x)]).filter(x=>x!=null);let pick=(i+(type==="inc"?4:0))%NCOL;for(let j=0;j<NCOL;j++){const cand=(pick+j)%NCOL;if(!used.includes(cand)){pick=cand;break}}c[k]=pick}})}}
 function catColor(type,cat){const c=S.settings.colors||{};const v=c[ckey(type,cat)];return v==null?"var(--muted)":typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v:`var(--c${(+v||0)%NCOL+1})`}
 function badge(type,cat,cls){return`<span class="${cls||"tile"}" style="background:${catColor(type,cat)}">${esc((cat||"?").slice(0,1))}</span>`}
-function timeOf(t){if(!t.ts||t.ts<1e12)return"";const d=new Date(t.ts);const h=d.getHours();return(h<12?"上午":"下午")+" "+(h%12||12)+":"+pad(d.getMinutes())}
+function hm12(h,m){return(h<12?"上午":"下午")+" "+(h%12||12)+":"+pad(m)}
+function timeOf(t){if(!t.ts||t.ts<1e12)return"";const d=new Date(t.ts);return hm12(d.getHours(),d.getMinutes())}
 function toast(msg,action){const t=$("#toast");t.textContent=msg;if(action){const b=document.createElement("button");b.type="button";b.textContent=action.label;b.onclick=()=>{t.hidden=true;action.fn()};t.appendChild(b)}t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,action?4500:2400)}
 
 /* storage (same format as before, so existing data carries over) */
 const LS_KEY="pocket-ledger-v1";
 function lsLoad(){try{const r=localStorage.getItem(LS_KEY);return r?JSON.parse(r):null}catch(e){return null}}
 function lsSave(){try{localStorage.setItem(LS_KEY+"-look",JSON.stringify({accent:S.settings.accent,bg:S.settings.bg}))}catch(e){}if(S.sample)return;markChanges();lsWrite();syncSoon()}
-function lsWrite(){try{localStorage.setItem(LS_KEY,JSON.stringify({tx:S.tx,settings:S.settings,del:S.del,setU:S.setU}))}catch(e){}}
+function lsWrite(){try{localStorage.setItem(LS_KEY,JSON.stringify({tx:S.tx,settings:S.settings,del:S.del,setU:S.setU}));lsWrite.err=false}catch(e){console.error("save failed",e);if(!lsWrite.err){lsWrite.err=true;setTimeout(()=>toast(SYNC.user?"手機存檔失敗（空間可能不足），資料仍會同步到雲端":"手機存檔失敗，可能是空間不足，請先匯出備份"),600)}}}
 function sampleData(){
   const now=new Date(),out=[];
   const items=[["餐飲","早餐蛋餅",55,"現金",8],["餐飲","午餐便當",95,"現金",12],["餐飲","晚餐牛肉麵",160,"信用卡",19],["餐飲","手搖飲",65,"一卡通",15],["交通","捷運",35,"一卡通",9],["交通","加油",420,"信用卡",18],["購物","全聯日用品",386,"信用卡",20],["娛樂","電影票",310,"信用卡",21],["居家","電費",880,"銀行",10],["學習","線上課程",590,"信用卡",22]];
@@ -1044,6 +1045,7 @@ function pw(){return cyc()?"本期":"本月"}
 function pwPrev(){return cyc()?"上期":"上月"}
 function monthTx(m){if(!cyc())return S.tx.filter(t=>t.date&&t.date.slice(0,7)===m);const[a,b]=perRange(m);return S.tx.filter(t=>t.date&&t.date>=a&&t.date<=b)}
 function isExp(t){return t.type!=="inc"&&t.type!=="tr"}
+function sumAmt(l){return l.reduce((s,t)=>s+(+t.amount||0),0)}
 function totals(l){let e=0,i=0;for(const t of l){if(t.type==="inc")i+=+t.amount||0;else if(t.type!=="tr")e+=+t.amount||0}return{e,i,n:i-e}}
 /* accounts & transfers */
 const SAVE_RE=/儲蓄|存錢|定存|證券|股票|投資|基金|退休|緊急/;
@@ -1147,12 +1149,11 @@ function forecastHTML(b){const f=forecast(b);let a="";
   return`<div class="hfx${b?"":" one"}${b&&f.over>0?" warn":""}">${a}<div><span>${cyc()?"發薪前預估支出":"月底預估支出"}</span><b class="tn">$${fmt(Math.round(f.proj))}</b><small class="tn">${ps}</small></div></div>`}
 /* weekly review card: last Mon–Sun, shown from Monday until dismissed */
 function monOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
-function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
 function weekReview(){const mon=monOf(new Date()),key=ymd(mon);if(S.settings.wkSeen===key)return null;
   const a=ymd(addDays(mon,-7)),b=ymd(addDays(mon,-1)),pa=ymd(addDays(mon,-14)),pb=ymd(addDays(mon,-8));
   const last=S.tx.filter(t=>t.date>=a&&t.date<=b);if(!last.some(t=>!t.rid))return null;
-  const exp=last.filter(t=>isExp(t)&&!t.rid),fixed=last.filter(t=>isExp(t)&&t.rid).reduce((s,t)=>s+(+t.amount||0),0),total=exp.reduce((s,t)=>s+(+t.amount||0),0),inc=last.filter(t=>t.type==="inc").reduce((s,t)=>s+(+t.amount||0),0);
-  const first=firstRecDate(),hasPrev=!!first&&first<=pb;const prev=S.tx.filter(t=>t.date>=pa&&t.date<=pb&&isExp(t)&&!t.rid).reduce((s,t)=>s+(+t.amount||0),0);
+  const exp=last.filter(t=>isExp(t)&&!t.rid),fixed=sumAmt(last.filter(t=>isExp(t)&&t.rid)),total=sumAmt(exp),inc=sumAmt(last.filter(t=>t.type==="inc"));
+  const first=firstRecDate(),hasPrev=!!first&&first<=pb;const prev=sumAmt(S.tx.filter(t=>t.date>=pa&&t.date<=pb&&isExp(t)&&!t.rid));
   const by={};for(const t of exp)by[t.cat]=(by[t.cat]||0)+(+t.amount||0);const top=Object.entries(by).sort((x,y)=>y[1]-x[1])[0];
   const big=[...exp].sort((x,y)=>(+y.amount||0)-(+x.amount||0))[0];const days=new Set(last.filter(t=>!t.rid).map(t=>t.date)).size;
   return{key,a,b,total,fixed,inc,prev,hasPrev,top,big,days}}
@@ -1274,8 +1275,7 @@ const IOS_IC={
 const IOS_SUBS={budget:{t:"預算",i:"chart",c:"#34c759"},sync:{t:"雲端同步",i:"cloud",c:"#0088ff"},look:{t:"外觀",i:"paint",c:"#0088ff"},rem:{t:"提醒",i:"bell",c:"#ff383c"},
   kw:{t:"關鍵字自動分類",i:"tag",c:"#ff8d28"},favs:{t:"常用項目",i:"star",c:"#ffcc00"},exp:{t:"支出分類",i:"minus",c:"#6155f5"},inc:{t:"收入分類",i:"plus",c:"#34c759"},
   acct:{t:"帳戶",i:"wallet",c:"#00c3d0"},sc:{t:"捷徑快速記帳",i:"bolt",c:"#cb30e0"},bak:{t:"備份與匯出",i:"box",c:"#8e8e93"},news:{t:"更新摘要",i:"spark",c:"#ff2d55"}};
-function iosSubOf(c){if(c.classList.contains("whatsnew"))return"news";const byId={remCard:"rem",kwCard:"kw",syncCard:"sync",scCard:"sc",bakCard:"bak"};if(byId[c.id])return byId[c.id];
-  const h=(c.querySelector(".card-h h2")||{}).textContent||"";return h.includes("外觀")?"look":h.includes("常用")?"favs":h.includes("支出分類")?"exp":h.includes("收入分類")?"inc":h.includes("帳戶")?"acct":null}
+function iosSubOf(c){if(c.dataset.sub)return c.dataset.sub;if(c.classList.contains("whatsnew"))return"news";return{remCard:"rem",kwCard:"kw",syncCard:"sync",scCard:"sc",bakCard:"bak"}[c.id]||null}
 const iosChev='<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 5 5.5-5 5.5"/></svg>';
 function iosRow(id,val,sub){const m=IOS_SUBS[id];return`<button type="button" class="ios-cell" data-iosgo="${id}"><span class="ios-ic" style="background:${m.c}"><svg viewBox="0 0 24 24" fill="currentColor">${IOS_IC[m.i]}</svg></span><span class="tx"><b>${m.t}</b>${sub?`<small>${sub}</small>`:""}</span>${val!=null&&val!==""?`<span class="val">${esc(String(val))}</span>`:""}${iosChev}</button>`}
 function iosSettings(v){const cards=[...v.querySelectorAll(":scope > .card")];const have=new Set();
@@ -1288,7 +1288,7 @@ function iosSettings(v){const cards=[...v.querySelectorAll(":scope > .card")];co
   const prof=FB_CFG?`<button type="button" class="ios-cell ios-prof" data-iosgo="sync"><span class="av ${SYNC.user?"":"off"}">${SYNC.user?esc((SYNC.user.email||"?").slice(0,1).toUpperCase()):`<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v1.5h16V19c0-2.8-3.6-5-8-5Z"/></svg>`}</span><span class="tx"><b>${SYNC.user?esc(SYNC.user.email||"已登入"):"登入雲端同步"}</b><small>${SYNC.user?(SYNC.err?esc(SYNC.err):"雲端同步已開啟"):"免費自動備份，換手機也不怕"}</small></span>${iosChev}</button>`:"";
   const lb=st.lastBackup?new Date(st.lastBackup):null;
   const sec=(h,rows,f)=>rows?`<div class="ios-sec">${h?`<div class="h">${h}</div>`:""}<div class="ios-grp">${rows}</div>${f?`<div class="f">${f}</div>`:""}</div>`:"";
-  const tm=st.remindTime||"21:00",[hh,mi]=tm.split(":").map(Number),tmTxt=`${hh<12?"上午":"下午"} ${hh%12||12}:${String(mi).padStart(2,"0")}`;
+  const tm=st.remindTime||"21:00",[hh,mi]=tm.split(":").map(Number),tmTxt=hm12(hh,mi);
   const html=`<div class="ios-list">${prof?sec("",prof):""}
     ${sec("一般",(have.has("look")?iosRow("look",thm):"")+(have.has("rem")?iosRow("rem",tmTxt):""))}
     ${sec("記帳",iosRow("budget",st.budget?"每月 $"+fmt(st.budget):"未設定")+(have.has("kw")?iosRow("kw",n(st.keywords)+" 個"):"")+(have.has("favs")?iosRow("favs",n(st.favs)+" 個"):"")+(have.has("exp")?iosRow("exp",n(st.exp)+" 個"):"")+(have.has("inc")?iosRow("inc",n(st.inc)+" 個"):"")+(have.has("acct")?iosRow("acct",n(st.accounts)+" 個"):""))}
@@ -1302,7 +1302,7 @@ function iosBack(){S.setSub=null;S.setAnim="back";renderSettings();window.scroll
 function renderSettings(){if(S.focusRem){S.setSub={"#bakCard":"bak","#remCard":"rem"}[S.focusRemSel||"#remCard"]||null}renderSettings0();bindSync();bindSc();iosSettings($("#v-set"))}
 function renderSettings0(){
   const v=$("#v-set");
-  v.innerHTML=`${whatsNewHTML()}<div class="card"><div class="card-h"><h2>外觀</h2></div>
+  v.innerHTML=`${whatsNewHTML()}<div class="card" data-sub="look"><div class="card-h"><h2>外觀</h2></div>
     <div class="sublbl">主題色</div><div class="swatches">${THEMES.map(([k,n,c])=>`<button type="button" class="sw" data-acc="${k}" aria-pressed="${(S.settings.accent||"blue")===k}"><i style="background:${c}"></i>${n}</button>`).join("")}</div>
     <div class="sublbl">背景</div><div class="bgseg">${[["auto","跟隨手機"],["light","白色"],["dark","深色"]].map(([k,n])=>`<button type="button" data-bgm="${k}" aria-pressed="${(S.settings.bg||"auto")===k}">${n}</button>`).join("")}</div></div>
   <div class="card" id="remCard"><div class="card-h"><h2>提醒</h2></div>
@@ -1316,10 +1316,10 @@ function renderSettings0(){
     <p class="note">說明裡有這些字，就會自動選對應的分類。沒設定的，也會參考你以前記過同名稱的分類。</p>
     <div class="tags">${(S.settings.keywords||[]).length?(S.settings.keywords||[]).map((k,i)=>`<span class="tag kwtag"><i style="background:${catColor("exp",k.cat)}"></i><b>${esc(k.kw)}</b><em>→ ${esc(k.cat)}</em><button type="button" data-kdel="${i}" aria-label="刪除關鍵字 ${esc(k.kw)}">×</button></span>`).join(""):`<span class="note" style="margin:0">還沒有關鍵字</span>`}</div>
     <div class="addrow kwadd"><input class="inp" id="kwIn" placeholder="關鍵字，例如：麥當勞" maxlength="12"><div class="fbox sel sm"><select id="kwCat" class="nsel" aria-label="對應分類">${S.settings.exp.map(c=>`<option>${esc(c)}</option>`).join("")}</select><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div><button class="btn" type="button" id="kwAdd">新增</button></div></div>
-  <div class="card"><div class="card-h"><h2>常用項目</h2><span>在記一筆時勾選即可新增</span></div><div class="tags">${(S.settings.favs||[]).length?(S.settings.favs||[]).map(f=>`<span class="tag">${esc(f.name)} $${fmt(f.amount)}<button type="button" data-fdel="${esc(f.id)}" aria-label="刪除 ${esc(f.name)}">×</button></span>`).join(""):`<span class="note" style="margin:0">還沒有常用項目</span>`}</div></div>
-  <div class="card"><div class="card-h"><h2>支出分類</h2><span>點圓點可以換顏色</span></div><div class="tags">${tagList("exp")}</div><div class="addrow"><input class="inp" id="add-exp" placeholder="新增分類，例如：寵物" maxlength="8"><button class="btn" data-tadd="exp" type="button">新增</button></div></div>
-  <div class="card"><div class="card-h"><h2>收入分類</h2><span>點圓點可以換顏色</span></div><div class="tags">${tagList("inc")}</div><div class="addrow"><input class="inp" id="add-inc" placeholder="新增分類，例如：紅包" maxlength="8"><button class="btn" data-tadd="inc" type="button">新增</button></div></div>
-  <div class="card"><div class="card-h"><h2>帳戶</h2><span>餘額會依記帳自動計算</span></div>${acctListHTML()}<div class="addrow"><input class="inp" id="add-accounts" placeholder="新增帳戶，例如：儲蓄、證券戶" maxlength="10"><button class="btn" data-tadd="accounts" type="button">新增</button></div>
+  <div class="card" data-sub="favs"><div class="card-h"><h2>常用項目</h2><span>在記一筆時勾選即可新增</span></div><div class="tags">${(S.settings.favs||[]).length?(S.settings.favs||[]).map(f=>`<span class="tag">${esc(f.name)} $${fmt(f.amount)}<button type="button" data-fdel="${esc(f.id)}" aria-label="刪除 ${esc(f.name)}">×</button></span>`).join(""):`<span class="note" style="margin:0">還沒有常用項目</span>`}</div></div>
+  <div class="card" data-sub="exp"><div class="card-h"><h2>支出分類</h2><span>點圓點可以換顏色</span></div><div class="tags">${tagList("exp")}</div><div class="addrow"><input class="inp" id="add-exp" placeholder="新增分類，例如：寵物" maxlength="8"><button class="btn" data-tadd="exp" type="button">新增</button></div></div>
+  <div class="card" data-sub="inc"><div class="card-h"><h2>收入分類</h2><span>點圓點可以換顏色</span></div><div class="tags">${tagList("inc")}</div><div class="addrow"><input class="inp" id="add-inc" placeholder="新增分類，例如：紅包" maxlength="8"><button class="btn" data-tadd="inc" type="button">新增</button></div></div>
+  <div class="card" data-sub="acct"><div class="card-h"><h2>帳戶</h2><span>餘額會依記帳自動計算</span></div>${acctListHTML()}<div class="addrow"><input class="inp" id="add-accounts" placeholder="新增帳戶，例如：儲蓄、證券戶" maxlength="10"><button class="btn" data-tadd="accounts" type="button">新增</button></div>
     <p class="note" style="margin:12px 0 0">點「校正」輸入帳戶裡實際的錢，之後就會自動算。存錢、投資用的帳戶打開「存錢」，轉進去的錢會算進統計頁的「本月存下」。</p></div>
   ${syncCardHTML()}
   ${scCardHTML()}
@@ -1346,8 +1346,9 @@ function renderSettings0(){
   v.querySelectorAll("[data-tadd]").forEach(b=>{const k=b.dataset.tadd,inp=$("#add-"+k);const f=()=>{const val=inp.value.trim();if(!val)return;if(S.settings[k].includes(val)){toast("「"+val+"」已經有了");return}S.settings[k].push(val);if(k==="accounts"&&SAVE_RE.test(val))S.settings.saveAccts=[...new Set([...(S.settings.saveAccts||[]),val])];ensureColors();saveSettings();toast("已新增「"+val+"」")};b.onclick=f;inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();f()}}});
   $("#expCsv").onclick=()=>exportFile("csv");$("#expJson").onclick=()=>exportFile("json");$("#impFile").onchange=importFile;
 }
-const APP_VER="4.9.1";
+const APP_VER="4.9.2";
 const CHANGELOG=[
+  {v:"4.9.2",d:"2026/12/18",items:["手機存檔失敗時（例如空間不足）會跳提示，不會默默沒存到","內部整理：刪除確認、時間顯示改用同一套寫法，以後修改比較不會漏"]},
   {v:"4.9.1",d:"2026/12/18",items:["記帳畫面彈出更順：數字鍵盤跟著畫面一起出現，不再分兩段動畫","切換分頁的動畫縮短，只有看得到的卡片才跑動畫","小螢幕 iPhone 記帳時鍵盤變矮，帳戶、分類看得到","固定收支在兩台裝置上不會重複記帳","時間統一寫成「上午 3:05」","剛開始記帳的前幾天先不顯示月底預估，免得數字太誇張"]},
   {v:"4.9.0",d:"2026/12/18",items:["首頁「快速記一筆」移到大卡片正下方，不用往下滑就能記帳","還沒記到收入時，首頁大數字改成顯示「預算還能花」，不會一開始就是負的","上週回顧只比日常花費，房租這類固定支出另外列出","記帳時數字鍵盤不再蓋住「說明」，打勾改成鍵盤上方的「完成」","訊號差時 App 會在 3 秒內先用手機裡的版本打開","Apple Pay 刷外幣會標成「外幣・待確認」，記得改成台幣金額","統計頁的連續記帳天數說明更清楚","拿掉金額旁沒有作用的 TWD"]},
   {v:"4.8.2",d:"2026/12/09",items:["拿掉 LINE Pay 通知自動記帳（設定裡的步驟和範本都移除了）","以前記的 LINE Pay 帳目都還在，標籤照常顯示","如果 iPhone 捷徑裡還留著 LINE 通知的自動化，可以把它刪掉；就算沒刪，App 也不會再記進來"]},
@@ -1565,8 +1566,7 @@ function openSheet(o){
   closeWheel(true);setWhen(t?(t.ts&&t.ts>1e12&&ymd(new Date(t.ts))===t.date?new Date(t.ts):new Date(t.date+"T12:00")):(o&&o.when)||new Date());
   $("#fFav").checked=!!(o&&o.fav);
   $("#saveBtn").textContent="儲存";closePad();
-  $("#delSlot").innerHTML=t?`<button type="button" class="linkdel" id="delBtn">刪除這筆記錄</button>`:"";
-  if(t)$("#delBtn").onclick=askDelete;
+  delLink("#delSlot",t&&"刪除這筆記錄","確定刪除這筆？",()=>{const x=delTx(F.editing.id);closeSheet();toast("已刪除",{label:"復原",fn:()=>putTx(x)})});
   drawType();
   clearTimeout(closeT);const sh=$("#sheet"),sc=$("#scrim");
   [...sh.children].forEach((c,i)=>c.style.setProperty("--i",i));
@@ -1605,7 +1605,7 @@ function dayLabel(d){const t=dayStart(new Date()),diff=Math.round((dayStart(d)-t
   if(diff===0)return"今天";const y=d.getFullYear()!==t.getFullYear()?d.getFullYear()+"年":"";return`${y}${d.getMonth()+1}月${d.getDate()}日 週${WD[d.getDay()]}`}
 function whenText(d){const t=dayStart(new Date()),diff=Math.round((dayStart(d)-t)/864e5),hh=d.getHours();
   const dl=diff===0?"今天":diff===-1?"昨天":`${d.getFullYear()!==t.getFullYear()?d.getFullYear()+"/":""}${d.getMonth()+1}/${d.getDate()}`;
-  return`${dl} 週${WD[d.getDay()]}　${hh<12?"上午":"下午"} ${hh%12||12}:${pad(d.getMinutes())}`}
+  return`${dl} 週${WD[d.getDay()]}　${hm12(hh,d.getMinutes())}`}
 function setWhen(d){F.when=d;$("#fWhenLabel").textContent=whenText(d);if(wheelBuilt&&$("#wheelWrap").classList.contains("open"))syncWheel()}
 function buildWheel(){
   const t=dayStart(new Date());dateBase=new Date(t.getFullYear(),t.getMonth(),t.getDate()-PAST);
@@ -1676,11 +1676,11 @@ function evalAmount(s){
   try{const v=add();if(i!==s.length||!isFinite(v))return NaN;return Math.round(v*100)/100}catch(e){return NaN}
 }
 function updateHint(){const raw=$("#fAmount").value,v=evalAmount(raw);$("#amountHint").textContent=/[+\-*/]/.test(raw)&&!isNaN(v)&&v!=null?"= $"+fmt(v):""}
-function askDelete(){
-  $("#delSlot").innerHTML=`<div class="confirm">確定刪除這筆？<button type="button" class="btn danger" id="delYes">刪除</button><button type="button" class="btn" id="delNo">取消</button></div>`;
-  $("#delNo").onclick=()=>{$("#delSlot").innerHTML=`<button type="button" class="linkdel" id="delBtn">刪除這筆記錄</button>`;$("#delBtn").onclick=askDelete};
-  $("#delYes").onclick=()=>{const t=delTx(F.editing.id);closeSheet();toast("已刪除",{label:"復原",fn:()=>putTx(t)})};
-}
+/* "刪除…" link that turns into a 刪除／取消 confirm row */
+function delLink(slot,label,msg,onYes){const el=$(slot);if(!label){el.innerHTML="";return}
+  el.innerHTML=`<button type="button" class="linkdel">${esc(label)}</button>`;
+  el.firstChild.onclick=()=>{el.innerHTML=`<div class="confirm">${esc(msg)}<button type="button" class="btn danger">刪除</button><button type="button" class="btn">取消</button></div>`;
+    const[y,n]=el.querySelectorAll(".confirm .btn");y.onclick=onYes;n.onclick=()=>delLink(slot,label,msg,onYes)}}
 document.querySelectorAll("#sheet .seg button").forEach(b=>b.onclick=()=>{if(F.type===b.dataset.type)return;F.type=b.dataset.type;fillSelects(S.settings[F.type==="tr"?"exp":F.type][0],ddGet("fAcct"));if(F.type==="tr")fillTo();F.catManual=false;F.baseCat=null;drawType();noteChanged(true)});
 $("#fAmount").oninput=updateHint;
 $("#akeys").onclick=e=>{const b=e.target.closest("button");if(!b)return;const inp=$("#fAmount");
@@ -1826,10 +1826,8 @@ function openRec(r,asSub,preset){R.editing=r||null;R.type=r?r.type:"exp";R.start
   if(sb&&!r)R.type="exp";
   $("#recTitle").textContent=sb?(r?"編輯訂閱":"新增訂閱"):(r?"編輯固定收支":"新增固定收支");$("#rName").value=r?r.name:"";$("#rAmt").value=r?r.amount:"";
   $("#rDay").value=String(r?r.day:new Date().getDate());$("#rStartF").hidden=!!r;
-  $("#recDel").innerHTML=r?`<button type="button" class="linkdel" id="recDelBtn">刪除這個固定收支</button>`:"";
-  if(r)$("#recDelBtn").onclick=askRecDel;
   if(preset){$("#rName").value=preset.name;$("#rAmt").value=preset.amount||""}
-  $("#recDel").innerHTML=r?`<button type="button" class="linkdel" id="recDelBtn">刪除這個${sb?"訂閱":"固定收支"}</button>`:"";if(r)$("#recDelBtn").onclick=askRecDel;
+  delLink("#recDel",r&&`刪除這個${sb?"訂閱":"固定收支"}`,"確定刪除？已經記入的紀錄會保留。",()=>{S.settings.recurring=(S.settings.recurring||[]).filter(x=>x!==R.editing);saveSettings();closeDlg($("#recSheet"),$("#recScrim"));toast(R.sub?"已刪除訂閱":"已刪除固定收支")});
   drawRec(r?r.cat:(sb?subCatGuess(preset&&preset.name):null),r?r.acct:(sb&&S.settings.accounts.includes("信用卡")?"信用卡":null));openDlg($("#recSheet"),$("#recScrim"));if(!r)setTimeout(()=>$(preset?"#rAmt":"#rName").focus(),180)}
 function subCatGuess(){const e=S.settings.exp;if(!e.includes("訂閱")){e.push("訂閱");ensureColors()}return"訂閱"}
 function drawRec(cat,acct){
@@ -1849,9 +1847,6 @@ function recHint(){const d=+$("#rDay").value,today=new Date().getDate();
     $("#rHint").textContent=`每年 ${mo} 月 ${d} 號自動記一筆${mo===nowM&&d<=today&&!R.editing?"，這個月已經過了，儲存後會馬上記入今年這筆":""}。`;$("#rHint").parentElement.hidden=false;return}
   if(!R.editing)$("#rStartF").hidden=false;
   $("#rHint").textContent=R.start===0?(d<=today?`這個月 ${d} 號已經過了，儲存後會馬上記入一筆。如果這個月已經自己記過，請選「下個月」。`:`這個月 ${d} 號會自動記入第一筆。`):`從下個月 ${d} 號開始自動記帳。`}
-function askRecDel(){$("#recDel").innerHTML=`<div class="confirm">確定刪除？已經記入的紀錄會保留。<button type="button" class="btn danger" id="rdYes">刪除</button><button type="button" class="btn" id="rdNo">取消</button></div>`;
-  $("#rdNo").onclick=()=>{$("#recDel").innerHTML=`<button type="button" class="linkdel" id="recDelBtn">刪除這個${R.sub?"訂閱":"固定收支"}</button>`;$("#recDelBtn").onclick=askRecDel};
-  $("#rdYes").onclick=()=>{S.settings.recurring=(S.settings.recurring||[]).filter(x=>x!==R.editing);saveSettings();closeDlg($("#recSheet"),$("#recScrim"));toast(R.sub?"已刪除訂閱":"已刪除固定收支")}}
 document.querySelectorAll("#recSheet [data-rt]").forEach(b=>b.onclick=()=>{if(R.type===b.dataset.rt)return;R.type=b.dataset.rt;$("#rCat").value="";drawRec()});
 document.querySelectorAll("#recSheet [data-s]").forEach(b=>b.onclick=()=>{R.start=+b.dataset.s;drawRec($("#rCat").value,$("#rAcct").value)});
 $("#rCat").onchange=()=>{$("#rCatDot").style.background=catColor(R.type,$("#rCat").value)};$("#rDay").onchange=recHint;$("#rMon").onchange=recHint;

@@ -1,5 +1,5 @@
 // 口袋記帳本：離線快取。更新網站時把版本號 +1。
-const CACHE = "pocket-ledger-v4-9-1";
+const CACHE = "pocket-ledger-v4-9-2";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 const NET_WAIT = 3000; // 訊號差時最多等 3 秒，之後先用手機裡的版本
 self.addEventListener("install", e => {
