@@ -267,8 +267,9 @@ textarea.inp{font-size:12px;min-height:140px;margin-top:10px}
 /* page transitions */
 @keyframes inR{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}
 @keyframes inL{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}
-main .wrap.go-fwd>section>*,main .wrap.go-fwd>#bannerSlot{animation:inR .42s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k,0) * 45ms)}
-main .wrap.go-back>section>*,main .wrap.go-back>#bannerSlot{animation:inL .42s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k,0) * 45ms)}
+main .wrap.go-fwd>section>*,main .wrap.go-fwd>#bannerSlot{animation:inR .32s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k,0) * 35ms)}
+main .wrap.go-back>section>*,main .wrap.go-back>#bannerSlot{animation:inL .32s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k,0) * 35ms)}
+main .wrap.go-fwd [data-na],main .wrap.go-back [data-na]{animation:none!important}
 /* gear <-> back icon */
 @keyframes morph{from{opacity:0;transform:rotate(-120deg) scale(.5)}to{opacity:1;transform:none}}
 #gearIc.morph{animation:morph .4s cubic-bezier(.2,1.2,.3,1)}
@@ -296,8 +297,8 @@ main .wrap.go-back>section>*,main .wrap.go-back>#bannerSlot{animation:inL .42s c
 .listbody{display:grid;gap:18px;min-width:0}
 .empty small{display:block;margin-top:6px;font-size:13px}
 .row .main b mark{background:color-mix(in srgb,var(--accent) 28%,transparent);color:inherit;border-radius:4px;padding:0 1px}
-main .wrap.go-fwd .listbody>*{animation:inR .42s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k,0) * 45ms)}
-main .wrap.go-back .listbody>*{animation:inL .42s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k,0) * 45ms)}
+main .wrap.go-fwd .listbody>*{animation:inR .32s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k,0) * 35ms)}
+main .wrap.go-back .listbody>*{animation:inL .32s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k,0) * 35ms)}
 @media (prefers-reduced-motion:reduce){main .wrap .listbody>*{animation:none!important}}
 /* background stays put while the dialog is open */
 html.locked{overscroll-behavior:none}
@@ -839,7 +840,7 @@ html[data-ios] .esheet .ecard .seg button[aria-pressed="true"],.esheet .ecard .s
 .esheet.padopen::after{height:0}
 /* keypad */
 .kpad{position:sticky;bottom:0;z-index:5;margin:18px -16px 0;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));
-  background:light-dark(rgba(220,222,228,.82),rgba(40,40,44,.86));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  background:light-dark(#dcdee4,#28282c);
   border-radius:30px 30px 0 0;box-shadow:0 0 0 .5px var(--glass-rim,#dbdbdb);animation:kpIn .32s cubic-bezier(.25,.46,.45,.94)}
 @keyframes kpIn{from{transform:translateY(40%);opacity:0}}
 #sheet.esheet .etop::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--muted);opacity:.35;pointer-events:none}
@@ -851,8 +852,9 @@ html[data-ios] .esheet .ecard .seg button[aria-pressed="true"],.esheet .ecard .s
 .kdone{display:flex;align-items:center;gap:4px;height:36px;padding:0 16px 0 12px;border-radius:999px;border:0;background:var(--accent);color:#fff;font-size:16px;font-weight:600}
 .kdone::after{content:"完成"}
 .kdone svg{width:20px;height:20px}
-.esheet .etitle{transition:margin .25s,max-height .25s,opacity .2s;max-height:60px;overflow:hidden}
-.esheet.padopen .etitle{max-height:0;margin-block:6px;opacity:0}
+.esheet.compact .etitle{display:none}
+.esheet.compact .etop{margin-bottom:12px}
+#sheet.esheet .kpad.still{animation:none}
 .kgrid{display:grid;grid-template-columns:3fr 1fr;gap:8px}
 .knum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kops{display:grid;grid-template-rows:repeat(5,1fr);gap:8px}
@@ -1334,8 +1336,9 @@ function renderSettings0(){
   v.querySelectorAll("[data-tadd]").forEach(b=>{const k=b.dataset.tadd,inp=$("#add-"+k);const f=()=>{const val=inp.value.trim();if(!val)return;if(S.settings[k].includes(val)){toast("「"+val+"」已經有了");return}S.settings[k].push(val);if(k==="accounts"&&SAVE_RE.test(val))S.settings.saveAccts=[...new Set([...(S.settings.saveAccts||[]),val])];ensureColors();saveSettings();toast("已新增「"+val+"」")};b.onclick=f;inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();f()}}});
   $("#expCsv").onclick=()=>exportFile("csv");$("#expJson").onclick=()=>exportFile("json");$("#impFile").onchange=importFile;
 }
-const APP_VER="4.9.0";
+const APP_VER="4.9.1";
 const CHANGELOG=[
+  {v:"4.9.1",d:"2026/12/18",items:["記帳畫面彈出更順：數字鍵盤跟著畫面一起出現，不再分兩段動畫","切換分頁的動畫縮短，只有看得到的卡片才跑動畫"]},
   {v:"4.9.0",d:"2026/12/18",items:["首頁「快速記一筆」移到大卡片正下方，不用往下滑就能記帳","還沒記到收入時，首頁大數字改成顯示「預算還能花」，不會一開始就是負的","上週回顧只比日常花費，房租這類固定支出另外列出","記帳時數字鍵盤不再蓋住「說明」，打勾改成鍵盤上方的「完成」","訊號差時 App 會在 3 秒內先用手機裡的版本打開","Apple Pay 刷外幣會標成「外幣・待確認」，記得改成台幣金額","統計頁的連續記帳天數說明更清楚","拿掉金額旁沒有作用的 TWD"]},
   {v:"4.8.2",d:"2026/12/09",items:["拿掉 LINE Pay 通知自動記帳（設定裡的步驟和範本都移除了）","以前記的 LINE Pay 帳目都還在，標籤照常顯示","如果 iPhone 捷徑裡還留著 LINE 通知的自動化，可以把它刪掉；就算沒刪，App 也不會再記進來"]},
   {v:"4.8.1",d:"2026/12/08",items:["首頁藍色卡片的小字從「剩餘」改成「預算還能花」，和上面的大數字「本月剩餘」比較好分"]},
@@ -1357,9 +1360,9 @@ function applyLook(){const r=document.documentElement,a=S.settings.accent||"blue
   if(b==="auto")r.removeAttribute("data-bg");else r.setAttribute("data-bg",b);}
 const ORDER={home:0,list:1,stats:2,subs:3,budget:4,set:5};
 function animateView(dir){const w=$("main .wrap");w.classList.remove("go-fwd","go-back");void w.offsetWidth;w.classList.add("go-"+dir);
-  const kids=S.view==="list"&&$("#listBody")?[...$("#listBody").children]:[...$("#v-"+S.view).children];kids.forEach((c,i)=>c.style.setProperty("--k",Math.min(i,7)));
+  const kids=S.view==="list"&&$("#listBody")?[...$("#listBody").children]:[...$("#v-"+S.view).children];const vh=innerHeight;kids.forEach((c,i)=>{c.style.setProperty("--k",Math.min(i,5));c.toggleAttribute("data-na",i>5||c.getBoundingClientRect().top>vh)});
   const b=$("#bannerSlot");if(b)b.style.setProperty("--k",0);
-  clearTimeout(animateView._t);animateView._t=setTimeout(()=>w.classList.remove("go-fwd","go-back"),900)}
+  clearTimeout(animateView._t);animateView._t=setTimeout(()=>w.classList.remove("go-fwd","go-back"),600)}
 function go(v){if(v===S.view){window.scrollTo({top:0,behavior:"smooth"});return}if(S.view==="list"&&v!=="list"){S.q="";const qq=$("#q");if(qq)qq.value=""}const dir=ORDER[v]>ORDER[S.view]?"fwd":"back";S.view=v;if(v==="list")S.month=S.month||curPer();render();window.scrollTo(0,0);animateView(dir)}
 
 /* ===== cloud sync (Firebase, free Spark plan) ===== */
@@ -1557,9 +1560,10 @@ function openSheet(o){
   drawType();
   clearTimeout(closeT);const sh=$("#sheet"),sc=$("#scrim");
   [...sh.children].forEach((c,i)=>c.style.setProperty("--i",i));
+  sh.classList.remove("compact");
   lockScroll();sh.classList.remove("hide");sc.classList.remove("hide");sh.hidden=false;sc.hidden=false;
+  if(!t){openPad();const k=$("#kpad");k.classList.remove("kin");k.classList.add("still");sh.scrollTop=0}
   sh.classList.remove("show");void sh.offsetWidth;sh.classList.add("show");
-  if(!t)setTimeout(openPad,260);
 }
 function closeSheet(){
   ddClose();closeWheel();closePad();
@@ -1888,7 +1892,7 @@ document.addEventListener("keydown",e=>{const c=document.querySelector(".cpick")
 
 /* entry keypad */
 function openPad(){const sh=$("#sheet");if(sh.hidden)return;ddClose();closeWheel();if(document.activeElement&&document.activeElement!==document.body&&document.activeElement.blur)document.activeElement.blur();
-  const k=$("#kpad");if(!k.hidden&&!k.classList.contains("kout"))return;clearTimeout(padT);k.classList.remove("kout");k.hidden=false;k.classList.remove("kin");void k.offsetWidth;k.classList.add("kin");sh.classList.add("padopen");$("#amountBox").scrollIntoView({block:"nearest"})}
+  const k=$("#kpad");if(!k.hidden&&!k.classList.contains("kout"))return;clearTimeout(padT);k.classList.remove("kout");k.hidden=false;k.classList.remove("kin");void k.offsetWidth;k.classList.remove("still");k.classList.add("kin");sh.classList.add("padopen","compact");$("#amountBox").scrollIntoView({block:"nearest"})}
 let padT=0;
 function closePad(instant){const k=$("#kpad");if(!k||k.hidden||k.classList.contains("kout"))return;$("#sheet").classList.remove("padopen");k.classList.remove("kin");
   if(instant===true||$("#sheet").hidden||matchMedia("(prefers-reduced-motion:reduce)").matches){k.hidden=true;return}
