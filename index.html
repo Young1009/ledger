@@ -427,6 +427,7 @@ select option{background:var(--surface)}
 @media (max-width:360px){.bigrow b{font-size:17px}.nav{font-size:13px}}
 /* reminders */
 .howto{margin-top:12px;font-size:14px}
+.srctag.fxtag{color:#e8792b}
 .srctag{display:inline-block;font-style:normal;font-size:11px;font-weight:700;line-height:1;padding:3px 6px;border-radius:999px;background:var(--surface2);color:var(--accent);vertical-align:1px}
 .sckey{display:block;font:600 13px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--surface2);border-radius:10px;padding:10px 12px;margin:0 0 10px;user-select:all;-webkit-user-select:all}
 .scsteps code{font:600 12.5px ui-monospace,Menlo,monospace;background:var(--surface2);padding:1px 5px;border-radius:5px;word-break:break-all}
@@ -802,7 +803,6 @@ main{padding-bottom:calc(178px + env(safe-area-inset-bottom,0px))!important}
 .acbals b{font-size:17px;font-weight:600}
 .amtline input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:34px;font-weight:700;letter-spacing:-.5px;padding:0;font-variant-numeric:tabular-nums;cursor:pointer;caret-color:transparent}
 .amtline input::placeholder{color:var(--ink)}
-.amtline .ccy{flex:none;font-weight:600;color:var(--accent);background:var(--fill3);border-radius:999px;padding:6px 12px}
 .esheet.padopen .amtline{box-shadow:inset 0 -2px 0 var(--accent)}
 .esheet .amounthint{margin:6px 0 0;text-align:right;font-size:13px;color:var(--muted)}
 .esheet .ecard .seg{margin-top:14px;background:none!important}
@@ -817,10 +817,10 @@ html[data-ios] .esheet .ecard .seg button[aria-pressed="true"],.esheet .ecard .s
 .eic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
 .eic svg{width:21px;height:21px}
 .el{flex:none;font-size:17px}
-.erow .fbox{flex:1;min-width:0;background:none!important;box-shadow:none!important;border:0!important;justify-content:flex-end}
+.erow .fbox{flex:1;min-width:0;margin:0!important;background:none!important;box-shadow:none!important;border:0!important;justify-content:flex-end}
 .erow .ddbtn{justify-content:flex-end;text-align:right;padding:10px 4px 10px 0;color:var(--muted);font-size:17px}
 .erow .fbox .chev{position:static;width:16px;height:16px;flex:none}
-.erow .fbox.note input{text-align:right;color:var(--ink)}
+.erow .fbox.note input{text-align:right;color:var(--ink);padding:0;height:44px;line-height:44px}
 .erow .ddlist{right:0;min-width:200px}
 .esheet .wheelwrap{margin:0 12px}
 .esheet .wheelwrap.open{margin:0 12px 12px}
@@ -847,12 +847,16 @@ html[data-ios] .esheet .ecard .seg button[aria-pressed="true"],.esheet .ecard .s
 @keyframes kpDown{to{transform:translateY(100%)}}
 #sheet.esheet .kpad.kin{animation:kpUp .34s cubic-bezier(.2,.9,.3,1)}
 #sheet.esheet .kpad.kout{animation:kpDown .2s ease-in forwards;pointer-events:none}
-.kdone{position:absolute;right:16px;top:-74px;width:62px;height:62px;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 .5px rgba(255,255,255,.35) inset,0 6px 18px color-mix(in srgb,var(--accent) 40%,transparent)}
-.kdone svg{width:28px;height:28px}
+.kbar{display:flex;justify-content:flex-end;margin:0 0 8px}
+.kdone{display:flex;align-items:center;gap:4px;height:36px;padding:0 16px 0 12px;border-radius:999px;border:0;background:var(--accent);color:#fff;font-size:16px;font-weight:600}
+.kdone::after{content:"完成"}
+.kdone svg{width:20px;height:20px}
+.esheet .etitle{transition:margin .25s,max-height .25s,opacity .2s;max-height:60px;overflow:hidden}
+.esheet.padopen .etitle{max-height:0;margin-block:6px;opacity:0}
 .kgrid{display:grid;grid-template-columns:3fr 1fr;gap:8px}
 .knum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kops{display:grid;grid-template-rows:repeat(5,1fr);gap:8px}
-.kgrid button{border:0;border-radius:18px;background:light-dark(#fff,#4a4a4f);font-size:28px;min-height:56px;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;transition:transform .12s,filter .12s}
+.kgrid button{border:0;border-radius:18px;background:light-dark(#fff,#4a4a4f);font-size:28px;min-height:50px;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;transition:transform .12s,filter .12s}
 .kgrid button:active{transform:scale(.94);filter:brightness(.92)}
 .kgrid .alt{background:transparent;color:var(--accent);font-weight:600}
 .kops button{min-height:0;font-size:26px;color:#e8792b;background:light-dark(rgba(232,121,43,.16),rgba(232,121,43,.24))}
@@ -900,7 +904,7 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
   <div class="etop"><button type="button" class="round" id="closeSheet" aria-label="關閉"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="sp"></span><button class="esave" type="submit" id="saveBtn">儲存</button></div>
   <h2 class="etitle" id="sheetTitle">新支出</h2>
   <div class="ecard eamt">
-    <div class="amtline" id="amountBox" role="button" tabindex="0" aria-label="輸入金額"><span class="sign" id="amtSign">-</span><span class="cur">$</span><input id="fAmount" inputmode="none" readonly placeholder="0" aria-label="金額" tabindex="-1"><span class="ccy">TWD</span></div>
+    <div class="amtline" id="amountBox" role="button" tabindex="0" aria-label="輸入金額"><span class="sign" id="amtSign">-</span><span class="cur">$</span><input id="fAmount" inputmode="none" readonly placeholder="0" aria-label="金額" tabindex="-1"></div>
     <div class="amounthint" id="amountHint"></div>
     <div class="seg" role="group" aria-label="類型"><button type="button" data-type="exp" aria-pressed="true">支出</button><button type="button" data-type="inc" aria-pressed="false">收入</button><button type="button" data-type="tr" aria-pressed="false">轉帳</button></div>
   </div>
@@ -921,7 +925,7 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
   </div>
   <div class="delslot" id="delSlot"></div>
   <div class="kpad" id="kpad" hidden>
-    <button type="button" class="kdone" id="kDone" aria-label="完成輸入金額"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>
+    <div class="kbar"><button type="button" class="kdone" id="kDone" aria-label="完成輸入金額"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button></div>
     <div class="kgrid"><div class="knum">
       <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
       <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
@@ -1065,7 +1069,7 @@ function rowHTML(t,withDate){
   if(t.type==="tr"){const tm=timeOf(t);const sub=[`${esc(t.acct||"")} → ${esc(t.to||"")}`,withDate?`${+t.date.slice(5,7)}/${+t.date.slice(8)}${tm?" "+tm:""}`:tm,isSave(t.to)&&!isSave(t.acct)?`<em class="srctag">存錢</em>`:""].filter(Boolean).join(" • ");
     return`<div class="sw-wrap" data-id="${esc(t.id)}"><div class="act act-edit" aria-hidden="true">編輯</div><button type="button" class="act act-del" data-del="${esc(t.id)}" tabindex="-1">刪除</button><div class="row"><span class="tile trtile">${TR_IC}</span><button class="main" type="button" data-edit="${esc(t.id)}"><b>${esc(t.note||"轉帳")}</b><span>${sub}</span></button><span class="amt tn tr">$${fmt(t.amount)}</span></div></div>`}
   const inc=t.type==="inc";const tm=timeOf(t);
-  const sub=[esc(t.cat),withDate?`${+t.date.slice(5,7)}/${+t.date.slice(8)}${tm?" "+tm:""}`:tm,esc(t.acct||""),t.rid?"固定":"",SRC_NAME[t.src]?`<em class="srctag">${SRC_NAME[t.src]}</em>`:""].filter(Boolean).join(" • ");
+  const sub=[esc(t.cat),withDate?`${+t.date.slice(5,7)}/${+t.date.slice(8)}${tm?" "+tm:""}`:tm,esc(t.acct||""),t.rid?"固定":"",SRC_NAME[t.src]?`<em class="srctag">${SRC_NAME[t.src]}</em>`:"",t.fx?`<em class="srctag fxtag">外幣 ${esc(t.fx)}・待確認</em>`:""].filter(Boolean).join(" • ");
   return`<div class="sw-wrap" data-id="${esc(t.id)}"><div class="act act-edit" aria-hidden="true">編輯</div><button type="button" class="act act-del" data-del="${esc(t.id)}" tabindex="-1">刪除</button><div class="row">${badge(t.type,t.cat)}<button class="main" type="button" data-edit="${esc(t.id)}"><b>${esc(t.note||t.cat)}</b><span>${sub}</span></button><span class="amt tn ${inc?"inc":""}">${inc?"+":"−"}$${fmt(t.amount)}</span></div></div>`;
 }
 /* swipe: left = delete, right = edit */
@@ -1135,29 +1139,29 @@ function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
 function weekReview(){const mon=monOf(new Date()),key=ymd(mon);if(S.settings.wkSeen===key)return null;
   const a=ymd(addDays(mon,-7)),b=ymd(addDays(mon,-1)),pa=ymd(addDays(mon,-14)),pb=ymd(addDays(mon,-8));
   const last=S.tx.filter(t=>t.date>=a&&t.date<=b);if(!last.some(t=>!t.rid))return null;
-  const exp=last.filter(isExp),total=exp.reduce((s,t)=>s+(+t.amount||0),0),inc=last.filter(t=>t.type==="inc").reduce((s,t)=>s+(+t.amount||0),0);
-  const first=firstRecDate(),hasPrev=!!first&&first<=pb;const prev=S.tx.filter(t=>t.date>=pa&&t.date<=pb&&isExp(t)).reduce((s,t)=>s+(+t.amount||0),0);
+  const exp=last.filter(t=>isExp(t)&&!t.rid),fixed=last.filter(t=>isExp(t)&&t.rid).reduce((s,t)=>s+(+t.amount||0),0),total=exp.reduce((s,t)=>s+(+t.amount||0),0),inc=last.filter(t=>t.type==="inc").reduce((s,t)=>s+(+t.amount||0),0);
+  const first=firstRecDate(),hasPrev=!!first&&first<=pb;const prev=S.tx.filter(t=>t.date>=pa&&t.date<=pb&&isExp(t)&&!t.rid).reduce((s,t)=>s+(+t.amount||0),0);
   const by={};for(const t of exp)by[t.cat]=(by[t.cat]||0)+(+t.amount||0);const top=Object.entries(by).sort((x,y)=>y[1]-x[1])[0];
   const big=[...exp].sort((x,y)=>(+y.amount||0)-(+x.amount||0))[0];const days=new Set(last.filter(t=>!t.rid).map(t=>t.date)).size;
-  return{key,a,b,total,inc,prev,hasPrev,top,big,days}}
+  return{key,a,b,total,fixed,inc,prev,hasPrev,top,big,days}}
 function weekCardHTML(){const w=weekReview();if(!w)return"";const md=s=>`${+s.slice(5,7)}/${+s.slice(8)}`;
   let chg="";if(w.hasPrev){const d=w.total-w.prev,pct=w.prev?Math.round(d/w.prev*100):null;
     chg=Math.abs(d)<1||(pct!==null&&Math.abs(pct)<3)?`<span class="wkchg">和前一週差不多</span>`
       :`<span class="wkchg ${d>0?"up":"down"}">比前一週${d>0?"多":"少"} $${fmt(Math.abs(d))}${pct!==null?`（${d>0?"+":"−"}${Math.abs(pct)}%）`:""}</span>`}
   const row=(k,v)=>`<div class="wkrow"><span>${k}</span><b class="tn">${v}</b></div>`;
   return`<div class="card wkcard"><div class="card-h"><h2>上週回顧</h2><span class="tn">${md(w.a)} – ${md(w.b)}</span><button type="button" class="wkx" data-wkx="${w.key}" aria-label="關閉上週回顧"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="wkbig"><span>支出</span><b class="tn">$${fmt(w.total)}</b>${chg}</div>
+    <div class="wkbig"><span>日常支出${w.fixed?`<small>（另有固定支出 $${fmt(w.fixed)}）</small>`:""}</span><b class="tn">$${fmt(w.total)}</b>${chg}</div>
     <div class="wkrows">${w.top?row(`花最多`,`<i style="background:${catColor("exp",w.top[0])}"></i>${esc(w.top[0])} $${fmt(w.top[1])}`):""}${w.big?row("最大一筆",`${esc(w.big.note||w.big.cat)} $${fmt(w.big.amount)}`):""}${w.inc?row("收入",`$${fmt(w.inc)}`):""}${row("有記帳",`${w.days} / 7 天`)}</div></div>`}
 function renderHome(){
   const m=curPer(),list=monthTx(m),t=totals(list),b=+S.settings.budget||0;
   const left=b-t.e,sv=savedIn(list);
-  let h=`<div class="hero ${b&&left<0?"over":""}"><div class="lbl">${cyc()?`本期剩餘 · 距離發薪日 ${toPayday()} 天`:"本月剩餘"}</div><div class="big tn">${money(t.n-sv)}</div>`;if(sv)h+=`<div class="hsave tn">${sv>0?`已扣掉${pw()}存下的 $${fmt(sv)}`:`含從存錢帳戶領回的 $${fmt(-sv)}`}</div>`;
-  if(b)h+=`<div class="sub tn"><span>預算 $${fmt(b)}</span><span>•</span><span>${left>=0?"預算還能花 $"+fmt(left):"超支 $"+fmt(-left)}</span></div><div class="bar"><div style="width:${Math.min(100,t.e/b*100)}%"></div></div>`;
+  const noInc=!!b&&!t.i;/* 還沒記收入：大數字改用預算還能花，免得一開始就是負的 */
+  const lbl=noInc?`${pw()}預算還能花`:`${pw()}剩餘`;
+  let h=`<div class="hero ${b&&left<0?"over":""}"><div class="lbl">${lbl}${cyc()?` · 距離發薪日 ${toPayday()} 天`:""}</div><div class="big tn">${money(noInc?left:t.n-sv)}</div>`;if(sv&&!noInc)h+=`<div class="hsave tn">${sv>0?`已扣掉${pw()}存下的 $${fmt(sv)}`:`含從存錢帳戶領回的 $${fmt(-sv)}`}</div>`;
+  if(b)h+=`<div class="sub tn"><span>預算 $${fmt(b)}</span><span>•</span><span>${noInc?`已花 $${fmt(t.e)}`:left>=0?"預算還能花 $"+fmt(left):"超支 $"+fmt(-left)}</span></div><div class="bar"><div style="width:${Math.min(100,t.e/b*100)}%"></div></div>`;
   h+=forecastHTML(b);
   h+=`</div>`;
   const alerts=budgetRows(m).filter(r=>r.limit&&r.spent/r.limit>=.9).sort((a,b)=>b.spent/b.limit-a.spent/a.limit);
-  h+=remindersHTML();
-  h+=weekCardHTML();
   if(alerts.length)h+=`<button type="button" class="balert" id="bAlert">${alerts.slice(0,3).map(r=>`<span class="${r.spent>r.limit?"over":"warn"}"><i style="background:${catColor("exp",r.cat)}"></i>${esc(r.cat)} ${r.spent>r.limit?"超支 $"+fmt(r.spent-r.limit):"已用 "+Math.floor(r.spent/r.limit*100)+"%"}</span>`).join("")}<em>查看預算 ›</em></button>`;
   h+=`<div class="sec-h"><h2>快速記一筆</h2><span>左右滑動看全部分類</span></div><div class="qscroll" role="list">`;
   {const rc=recentCats(),all=[...rc,...S.settings.exp.filter(c=>!rc.includes(c))];
@@ -1165,6 +1169,8 @@ function renderHome(){
   h+=`</div>`;
   const favs=S.settings.favs||[],autos=autoFavs();
   h+=`<div class="favsec"><div class="sec-h"><h2>常用項目</h2><span>${autos.length?`含${pw()}記過 3 次以上的`:"點一下直接記帳"}</span></div><div class="favs">${favs.map(f=>`<button type="button" class="fav" data-fav="${esc(f.id)}"><i style="background:${catColor(f.type,f.cat)}"></i><span>${esc(f.name)}</span><b class="tn">${f.type==="inc"?"+":""}$${fmt(f.amount)}</b></button>`).join("")}${autos.map((f,i)=>`<button type="button" class="fav auto" data-afav="${i}" aria-label="${esc(f.name)} $${fmt(f.amount)}，本月記過 ${f.n} 次"><i style="background:${catColor(f.type,f.cat)}"></i><span>${esc(f.name)}</span><b class="tn">${f.type==="inc"?"+":""}$${fmt(f.amount)}</b><em class="tn">${f.n}次</em></button>`).join("")}<button type="button" class="fav addfav" id="addFav"><span>＋ 新增常用</span></button></div></div>`;
+  h+=remindersHTML();
+  h+=weekCardHTML();
   const by={};for(const x of list)if(isExp(x))by[x.cat]=(by[x.cat]||0)+(+x.amount||0);
   const parts=Object.entries(by).map(([k,v])=>({k,v,c:catColor("exp",k)})).sort((a,b)=>b.v-a.v);
   const shown=parts.slice(0,5),rest=parts.slice(5).reduce((s,p)=>s+p.v,0);if(rest)shown.push({k:"其他分類",v:rest,c:"var(--c7)"});
@@ -1328,8 +1334,9 @@ function renderSettings0(){
   v.querySelectorAll("[data-tadd]").forEach(b=>{const k=b.dataset.tadd,inp=$("#add-"+k);const f=()=>{const val=inp.value.trim();if(!val)return;if(S.settings[k].includes(val)){toast("「"+val+"」已經有了");return}S.settings[k].push(val);if(k==="accounts"&&SAVE_RE.test(val))S.settings.saveAccts=[...new Set([...(S.settings.saveAccts||[]),val])];ensureColors();saveSettings();toast("已新增「"+val+"」")};b.onclick=f;inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();f()}}});
   $("#expCsv").onclick=()=>exportFile("csv");$("#expJson").onclick=()=>exportFile("json");$("#impFile").onchange=importFile;
 }
-const APP_VER="4.8.2";
+const APP_VER="4.9.0";
 const CHANGELOG=[
+  {v:"4.9.0",d:"2026/12/18",items:["首頁「快速記一筆」移到大卡片正下方，不用往下滑就能記帳","還沒記到收入時，首頁大數字改成顯示「預算還能花」，不會一開始就是負的","上週回顧只比日常花費，房租這類固定支出另外列出","記帳時數字鍵盤不再蓋住「說明」，打勾改成鍵盤上方的「完成」","訊號差時 App 會在 3 秒內先用手機裡的版本打開","Apple Pay 刷外幣會標成「外幣・待確認」，記得改成台幣金額","統計頁的連續記帳天數說明更清楚","拿掉金額旁沒有作用的 TWD"]},
   {v:"4.8.2",d:"2026/12/09",items:["拿掉 LINE Pay 通知自動記帳（設定裡的步驟和範本都移除了）","以前記的 LINE Pay 帳目都還在，標籤照常顯示","如果 iPhone 捷徑裡還留著 LINE 通知的自動化，可以把它刪掉；就算沒刪，App 也不會再記進來"]},
   {v:"4.8.1",d:"2026/12/08",items:["首頁藍色卡片的小字從「剩餘」改成「預算還能花」，和上面的大數字「本月剩餘」比較好分"]},
   {v:"4.8.0",d:"2026/11/30",items:["首頁最大的剩餘金額會扣掉存進「存錢帳戶」的轉帳，下面會註明扣了多少","支援 LINE Pay 通知自動記帳（需要 iOS 27）：捷徑讀到 LINE 錢包的付款通知後送進帳本，App 會自動抓出金額和中文店名","設定 → 捷徑快速記帳 → 進階，有設定步驟和範本"]},
@@ -1418,22 +1425,25 @@ async function syncNow(){if(!SYNC.user||S.sample)return;if(SYNC.busy){SYNC.again
     if(!md||md.schema!==SCHEMA||md.d!==undefined||md.s!==sj){if(bytesOf(sj)>900000)throw{code:"app/big",message:"設定"};batch.set(uref,{schema:SCHEMA,s:sj,at:Date.now(),v:APP_VER});n++}
     for(const r of inbox.refs){batch.delete(r);n++}
     if(n)await batch.commit();
-    if(inbox.added)toast(`已從捷徑匯入 ${inbox.added} 筆`);
+    if(inbox.added)toast(`已從捷徑匯入 ${inbox.added} 筆${inbox.fx?`，其中 ${inbox.fx} 筆是外幣，金額請改成台幣`:""}`);
     SYNC.last=Date.now()}catch(e){SYNC.err=syncErr(e)}
   finally{SYNC.busy=false;syncUI();if(SYNC.again){SYNC.again=false;syncSoon(300)}}}
 /* shortcut inbox: keys/{key}={uid}, inbox/{key}/items/{id}={amount,note?,cat?,src?,date?} (all strings) */
 function scParseAmt(v){const m=String(v??"").replace(/[,，\s]/g,"").match(/\d+(?:\.\d+)?/);return m?Math.round(parseFloat(m[0])*100)/100:0}
+/* 外幣：Apple Pay 刷國外時金額會帶幣別（US$12.99、¥1,200、EUR 9.90…），先照數字記下並標成待確認 */
+const FX_RE=/(US\$|USD|美元|美金|HK\$|HKD|港幣|S\$|SGD|A\$|AUD|C\$|CAD|JPY|日圓|日幣|円|¥|￥|CNY|RMB|人民幣|EUR|€|歐元|GBP|£|KRW|₩|韓元|THB|฿|泰銖|MYR|RM|VND|₫|PHP|₱|IDR|Rp|CHF)/i;
+function scForeign(v){const t=String(v??"").trim();return FX_RE.test(t.replace(/NT\$|TWD/ig,""))?t.slice(0,24):""}
 function scParseDate(v){const d=v?new Date(String(v).trim().replace(/\//g,"-").replace(" ","T")):new Date();return isNaN(d)?new Date():d}
-async function pullInbox(){const out={refs:[],added:0};const key=S.settings.scKey;if(!key)return out;
+async function pullInbox(){const out={refs:[],added:0,fx:0};const key=S.settings.scKey;if(!key)return out;
   let qs;try{qs=await SYNC.db.collection("inbox").doc(key).collection("items").get()}catch(e){SYNC.scErr=e&&e.code==="permission-denied"?"rules":"net";return out}
   SYNC.scErr="";const exp=S.settings.exp||[],accts=S.settings.accounts||[];let ch=false;
   qs.forEach(doc=>{out.refs.push(doc.ref);const id="sc_"+doc.id;if(S.tx.some(t=>t.id===id)||(S.del&&S.del[id]))return;
     const d=doc.data()||{};if(d.src==="linepay")return;/* LINE 通知記帳已移除（4.8.2）：舊捷徑送來的直接略過 */
-    const amount=scParseAmt(d.amount);if(!(amount>0))return;
+    const amount=scParseAmt(d.amount);if(!(amount>0))return;const fx=scForeign(d.amount);
     const src=d.src==="applepay"?"applepay":"shortcut",note=String(d.note||"").trim().slice(0,80),when=scParseDate(d.date);
     let cat=String(d.cat||"").trim();if(!exp.includes(cat)){const g=note?guessByNote(note,"exp"):null;cat=g?g.cat:(exp.includes("其他")?"其他":exp[0])}
     const acct=src==="applepay"&&accts.includes("信用卡")?"信用卡":(accts[0]||"");
-    S.tx.push({id,type:"exp",cat,acct,amount,date:dkey(when),note,ts:when.getTime(),src});out.added++;ch=true});
+    const nt={id,type:"exp",cat,acct,amount,date:dkey(when),note,ts:when.getTime(),src};if(fx){nt.fx=fx;out.fx++}S.tx.push(nt);out.added++;ch=true});
   if(ch){markChanges();lsWrite();render()}return out}
 function scRandKey(){const b=crypto.getRandomValues(new Uint8Array(24));return btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function scURL(k){return`https://firestore.googleapis.com/v1/projects/${FB_CFG.projectId}/databases/(default)/documents/inbox/${k}/items?key=${FB_CFG.apiKey}`}
@@ -2084,8 +2094,8 @@ function renderStats(){
   if(hb){const wd=perStart(m).getDay();let cal=["日","一","二","三","四","五","六"].map(x=>`<b>${x}</b>`).join("")+"<span></span>".repeat(wd);
     for(const c of hb.cells)cal+=`<i class="${c.k}">${c.d}</i>`;
     h+=`<div class="card"><div class="card-h"><h2>記帳習慣</h2><span>${hb.pending?"今天還沒記帳":hb.started?`從 ${+hb.started.slice(5,7)}/${+hb.started.slice(8)} 開始算`:""}</span></div>
-      <div class="minis" style="margin-top:0;padding-top:0;border-top:0;margin-bottom:14px"><div><span>有記帳</span><b class="tn">${hb.rec} 天</b></div><div><span>沒記帳</span><b class="tn">${hb.miss} 天</b></div><div><span>最長連續</span><b class="tn">${hb.best} 天</b></div></div>
-      <div class="cal">${cal}</div>${isCur&&hb.streak>1?`<div class="habit-note">🔥 目前已連續記帳 ${hb.streak} 天</div>`:""}</div>`}
+      <div class="minis" style="margin-top:0;padding-top:0;border-top:0;margin-bottom:14px"><div><span>有記帳</span><b class="tn">${hb.rec} 天</b></div><div><span>沒記帳</span><b class="tn">${hb.miss} 天</b></div><div><span>${isCur?pw():cyc()?"當期":"當月"}最長連續</span><b class="tn">${hb.best} 天</b></div></div>
+      <div class="cal">${cal}</div>${isCur&&hb.streak>1?`<div class="habit-note">🔥 ${hb.streak>hb.best?"跨月累計，":""}目前已連續記帳 ${hb.streak} 天</div>`:""}</div>`}
   const tops=topItems(list);
   if(tops.length)h+=`<div class="card"><div class="card-h"><h2>最常記的項目</h2><span>依次數</span></div><div class="tops">${tops.map((r,i)=>`<div class="top"><span class="rn tn">${i+1}</span><div style="min-width:0"><b>${esc(r.name)}</b><small>${esc(r.cat)}</small></div><div class="tc tn">${r.n} 次<br><small>$${fmt(r.sum)}</small></div></div>`).join("")}</div></div>`;
   const big=list.filter(isExp).sort((a,b)=>b.amount-a.amount).slice(0,3);
