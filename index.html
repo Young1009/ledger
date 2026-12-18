@@ -1360,7 +1360,7 @@ function applyLook(){const r=document.documentElement,a=S.settings.accent||"blue
   if(b==="auto")r.removeAttribute("data-bg");else r.setAttribute("data-bg",b);}
 const ORDER={home:0,list:1,stats:2,subs:3,budget:4,set:5};
 function animateView(dir){const w=$("main .wrap");w.classList.remove("go-fwd","go-back");void w.offsetWidth;w.classList.add("go-"+dir);
-  const kids=S.view==="list"&&$("#listBody")?[...$("#listBody").children]:[...$("#v-"+S.view).children];const vh=innerHeight;kids.forEach((c,i)=>{c.style.setProperty("--k",Math.min(i,5));c.toggleAttribute("data-na",i>5||c.getBoundingClientRect().top>vh)});
+  const kids=S.view==="list"&&$("#listBody")?[...$("#listBody").children]:[...$("#v-"+S.view).children];const vh=innerHeight,tops=kids.map(c=>c.getBoundingClientRect().top);kids.forEach((c,i)=>{c.style.setProperty("--k",Math.min(i,5));c.toggleAttribute("data-na",i>5||tops[i]>vh)});
   const b=$("#bannerSlot");if(b)b.style.setProperty("--k",0);
   clearTimeout(animateView._t);animateView._t=setTimeout(()=>w.classList.remove("go-fwd","go-back"),600)}
 function go(v){if(v===S.view){window.scrollTo({top:0,behavior:"smooth"});return}if(S.view==="list"&&v!=="list"){S.q="";const qq=$("#q");if(qq)qq.value=""}const dir=ORDER[v]>ORDER[S.view]?"fwd":"back";S.view=v;if(v==="list")S.month=S.month||curPer();render();window.scrollTo(0,0);animateView(dir)}
