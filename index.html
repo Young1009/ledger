@@ -856,6 +856,15 @@ html[data-ios] .esheet .ecard .seg button[aria-pressed="true"],.esheet .ecard .s
 .esheet.compact .etop{margin-bottom:12px}
 #sheet.esheet .kpad.still{animation:none}
 .kgrid{display:grid;grid-template-columns:3fr 1fr;gap:8px}
+@media (max-height:740px){
+  .esheet.padopen #akeys{display:none}
+  .esheet.padopen .egh{margin-top:14px}
+  .kpad{margin-top:10px;padding-top:8px}
+  .kbar{margin-bottom:6px}.kdone{height:32px}
+  .kgrid,.knum,.kops{gap:6px}
+  #kpad .kgrid button{min-height:36px;font-size:22px;border-radius:12px}
+  .esheet.padopen .ecard .seg{margin-top:8px}
+}
 .knum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kops{display:grid;grid-template-rows:repeat(5,1fr);gap:8px}
 .kgrid button{border:0;border-radius:18px;background:light-dark(#fff,#4a4a4f);font-size:28px;min-height:50px;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;transition:transform .12s,filter .12s}
@@ -988,7 +997,7 @@ function ensureColors(){const c=S.settings.colors=S.settings.colors||{};
   for(const type of["exp","inc"]){S.settings[type].forEach((cat,i)=>{const k=ckey(type,cat);if(c[k]==null){const used=S.settings[type].map(x=>c[ckey(type,x)]).filter(x=>x!=null);let pick=(i+(type==="inc"?4:0))%NCOL;for(let j=0;j<NCOL;j++){const cand=(pick+j)%NCOL;if(!used.includes(cand)){pick=cand;break}}c[k]=pick}})}}
 function catColor(type,cat){const c=S.settings.colors||{};const v=c[ckey(type,cat)];return v==null?"var(--muted)":typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v:`var(--c${(+v||0)%NCOL+1})`}
 function badge(type,cat,cls){return`<span class="${cls||"tile"}" style="background:${catColor(type,cat)}">${esc((cat||"?").slice(0,1))}</span>`}
-function timeOf(t){if(!t.ts||t.ts<1e12)return"";const d=new Date(t.ts);const h=d.getHours();return(h<12?"上午":"下午")+pad(h%12||12)+":"+pad(d.getMinutes())}
+function timeOf(t){if(!t.ts||t.ts<1e12)return"";const d=new Date(t.ts);const h=d.getHours();return(h<12?"上午":"下午")+" "+(h%12||12)+":"+pad(d.getMinutes())}
 function toast(msg,action){const t=$("#toast");t.textContent=msg;if(action){const b=document.createElement("button");b.type="button";b.textContent=action.label;b.onclick=()=>{t.hidden=true;action.fn()};t.appendChild(b)}t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,action?4500:2400)}
 
 /* storage (same format as before, so existing data carries over) */
@@ -1133,8 +1142,9 @@ function forecast(b){const now=new Date(),m=curPer(),dd=perDay(m,now),dim=perDay
 function forecastHTML(b){const f=forecast(b);let a="";
   if(b){a=f.daily<=0?`<div><span>今天還能花</span><b class="tn">$0</b><small>本月預算已用完</small></div>`
     :`<div><span>${f.can>=0?"今天還能花":"今天已超出"}</span><b class="tn">$${fmt(Math.abs(Math.round(f.can)))}</b><small class="tn">每天約 $${fmt(Math.round(f.daily))}</small></div>`}
+  if(f.few)return`<div class="hfx${b?"":" one"}">${a}<div><span>${cyc()?"發薪前預估支出":"月底預估支出"}</span><b class="tn">—</b><small>多記幾天後顯示</small></div></div>`;
   const ps=b?(f.over>0?`會超出 $${fmt(Math.round(f.over))}`:`預算內，約剩 $${fmt(Math.round(-f.over))}`):(f.up?`含未扣款固定支出 $${fmt(f.up)}`:"照目前速度");
-  return`<div class="hfx${b?"":" one"}${b&&f.over>0?" warn":""}">${a}<div><span>${cyc()?"發薪前預估支出":"月底預估支出"}</span><b class="tn">$${fmt(Math.round(f.proj))}</b><small class="tn">${ps}</small></div></div>${f.few?`<div class="hfxnote">${pw()}資料還少，預估僅供參考</div>`:""}`}
+  return`<div class="hfx${b?"":" one"}${b&&f.over>0?" warn":""}">${a}<div><span>${cyc()?"發薪前預估支出":"月底預估支出"}</span><b class="tn">$${fmt(Math.round(f.proj))}</b><small class="tn">${ps}</small></div></div>`}
 /* weekly review card: last Mon–Sun, shown from Monday until dismissed */
 function monOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
@@ -1338,7 +1348,7 @@ function renderSettings0(){
 }
 const APP_VER="4.9.1";
 const CHANGELOG=[
-  {v:"4.9.1",d:"2026/12/18",items:["記帳畫面彈出更順：數字鍵盤跟著畫面一起出現，不再分兩段動畫","切換分頁的動畫縮短，只有看得到的卡片才跑動畫"]},
+  {v:"4.9.1",d:"2026/12/18",items:["記帳畫面彈出更順：數字鍵盤跟著畫面一起出現，不再分兩段動畫","切換分頁的動畫縮短，只有看得到的卡片才跑動畫","小螢幕 iPhone 記帳時鍵盤變矮，帳戶、分類看得到","固定收支在兩台裝置上不會重複記帳","時間統一寫成「上午 3:05」","剛開始記帳的前幾天先不顯示月底預估，免得數字太誇張"]},
   {v:"4.9.0",d:"2026/12/18",items:["首頁「快速記一筆」移到大卡片正下方，不用往下滑就能記帳","還沒記到收入時，首頁大數字改成顯示「預算還能花」，不會一開始就是負的","上週回顧只比日常花費，房租這類固定支出另外列出","記帳時數字鍵盤不再蓋住「說明」，打勾改成鍵盤上方的「完成」","訊號差時 App 會在 3 秒內先用手機裡的版本打開","Apple Pay 刷外幣會標成「外幣・待確認」，記得改成台幣金額","統計頁的連續記帳天數說明更清楚","拿掉金額旁沒有作用的 TWD"]},
   {v:"4.8.2",d:"2026/12/09",items:["拿掉 LINE Pay 通知自動記帳（設定裡的步驟和範本都移除了）","以前記的 LINE Pay 帳目都還在，標籤照常顯示","如果 iPhone 捷徑裡還留著 LINE 通知的自動化，可以把它刪掉；就算沒刪，App 也不會再記進來"]},
   {v:"4.8.1",d:"2026/12/08",items:["首頁藍色卡片的小字從「剩餘」改成「預算還能花」，和上面的大數字「本月剩餘」比較好分"]},
@@ -1379,7 +1389,7 @@ function mergeData(L,R){const del={...(R.del||{})},old=Date.now()-400*864e5;
   for(const[k,v]of Object.entries(L.del||{}))if(!(del[k]>=v))del[k]=v;
   for(const k in del)if(del[k]<old)delete del[k];
   const m=new Map();for(const t of[...(R.tx||[]),...(L.tx||[])]){if(!t||!t.id)continue;const o=m.get(t.id);if(!o||(t.u||0)>=(o.u||0))m.set(t.id,t)}
-  const tx=[...m.values()].filter(t=>!(del[t.id]>=(t.u||0)));
+  const tx=dedupeRec([...m.values()].filter(t=>!(del[t.id]>=(t.u||0))));
   const lw=(L.setU||0)>=(R.setU||0);
   return{tx,settings:lw?L.settings:R.settings,del,setU:Math.max(L.setU||0,R.setU||0)}}
 function syncWanted(){try{return!!FB_CFG&&localStorage.getItem(LS_KEY+"-sync")==="1"}catch(e){return false}}
@@ -1785,12 +1795,21 @@ function quickFav(id,btn){const f=typeof id==="object"?id:(S.settings.favs||[]).
   putTx(t);toast(`已記下 ${f.name} ${f.type==="inc"?"+":"−"}$${fmt(f.amount)}`,{label:"復原",fn:()=>{delTx(t.id);toast("已復原")}})}
 
 /* ===== recurring ===== */
+/* 固定收支每月用固定編號：兩台裝置各自補記時，同步會合併成同一筆 */
+function recId(rid,m){return"rec_"+rid+"_"+m}
+function dedupeRec(tx){const best=new Map(),drop=new Set();
+  for(const t of tx){if(!t||!t.rid||!t.date)continue;const k=t.rid+"|"+t.date.slice(0,7),o=best.get(k);
+    if(!o){best.set(k,t);continue}
+    const tk=t.id===recId(t.rid,t.date.slice(0,7)),ok=o.id===recId(o.rid,o.date.slice(0,7));
+    const keepT=(t.u||0)!==(o.u||0)?(t.u||0)>(o.u||0):tk&&!ok;
+    if(keepT){drop.add(o);best.set(k,t)}else drop.add(t)}
+  return drop.size?tx.filter(t=>!drop.has(t)):tx}
 function runRecurring(){const now=new Date(),cur=ym(now);let n=0;
   for(const r of S.settings.recurring||[]){let m=r.next||cur;if(r.paused){if(m<cur)r.next=cur;continue}
     while(m<=cur){const d=Math.min(r.day,daysIn(m));if(m===cur&&d>now.getDate())break;
       if(r.cycle==="y"&&+m.slice(5)!==(r.month||1)){m=shiftMonth(m,1);continue}
       if(!S.tx.some(t=>t.rid===r.id&&t.date.slice(0,7)===m)){const[y,mm]=m.split("-").map(Number);
-        S.tx.push({id:uid(),type:r.type,cat:r.cat,acct:r.acct,amount:r.amount,date:m+"-"+pad(d),note:r.name,ts:new Date(y,mm-1,d,9,0).getTime(),rid:r.id});n++}
+        S.tx.push({id:recId(r.id,m),type:r.type,cat:r.cat,acct:r.acct,amount:r.amount,date:m+"-"+pad(d),note:r.name,ts:new Date(y,mm-1,d,9,0).getTime(),rid:r.id});n++}
       m=shiftMonth(m,1)}r.next=m}
   if(n)lsSave();return n}
 function dlgOpen(){return[...document.querySelectorAll(".sheet")].some(s=>!s.hidden)}
